@@ -1,0 +1,120 @@
+{
+  "name": "Avanish Garg",
+  "github": "avanish-garg",
+  "role": "Applied AI & backend engineer",
+  "location": "India · IST (UTC+5:30)",
+  "availability": "Open to remote roles",
+  "url": "https://avanish-garg.github.io/",
+  "description": "Avanish Garg is an applied AI and backend engineer who reads the source of widely used infrastructure, finds the bugs that never raise an error, and gets the fixes merged.",
+  "links": {
+    "email": "gargavanish@gmail.com",
+    "github": "https://github.com/avanish-garg",
+    "linkedin": "https://www.linkedin.com/in/avanish-garg-90562b255/",
+    "x": "https://x.com/GARGAVANISH"
+  },
+  "blog": {
+    "name": "The Curiosity Crunch",
+    "url": "https://avanish-garg.hashnode.dev",
+    "rss": "https://avanish-garg.hashnode.dev/rss.xml"
+  },
+  "sync": {
+    "excludeOwners": [
+      "syv-labs",
+      "Handshake-project-hertz"
+    ]
+  },
+  "about": [
+    "I build and run production AI systems for a living: document pipelines, RAG services, model routing, GPU workloads on Kubernetes. That work sits on top of open-source infrastructure, so I read it.",
+    "Reading it is how I find things. A filter that quietly drops a predicate. A retry loop that keeps retrying an error that can never succeed. A tracer provider rebuilt on every call. Nothing crashes, so nobody looks.",
+    "Every pull request on this page was reviewed and merged by the project's own maintainers. The fixes started from a reproduction against the main branch, and nearly all of them landed with regression tests."
+  ],
+  "method": [
+    {
+      "step": "Read",
+      "text": "Start from the code, not the issue tracker. Compare sibling implementations and look for the one that forgot something."
+    },
+    {
+      "step": "Reproduce",
+      "text": "Run a minimal script against the current main branch. No repro, no claim."
+    },
+    {
+      "step": "Check",
+      "text": "Search issues and open pull requests the same day. If someone is already on it, step away."
+    },
+    {
+      "step": "Fix",
+      "text": "Smallest correct change in the project's own style, with a test that fails before and passes after."
+    },
+    {
+      "step": "Merge",
+      "text": "Answer review, rebase when main moves, and stay with it until it lands."
+    }
+  ],
+  "experience": [
+    {
+      "title": "Applied AI Engineer",
+      "org": "Syvora",
+      "period": "Jul 2025 – Present",
+      "points": [
+        "Document-processing workflows combining OCR, VLM inference, validation and structured extraction, cutting manual processing time by 80%.",
+        "AI services integrating LLMs, RAG, PostgreSQL, Redis and REST APIs, handling 100K+ requests a day.",
+        "Model routing, caching, batching and provider fallbacks that reduced AI infrastructure cost by 61% at 95%+ task success.",
+        "AI workloads on Kubernetes: GPU scheduling, autoscaling, health checks, rolling deployments, model versioning."
+      ]
+    },
+    {
+      "title": "Protocol Engineer",
+      "org": "Under NDA",
+      "period": "Jun 2024 – May 2025",
+      "points": [
+        "Prediction-exchange contracts with deterministic order matching and settlement state machines, sustaining 10k+ daily on-chain trades.",
+        "300+ Foundry fuzz and invariant tests over adversarial execution paths, reaching 97% branch coverage on core contracts.",
+        "Cross-chain USDC settlement processing 500k+ messages with replay protection and zero failed settlements.",
+        "Defense in depth for LLM applications: prompt-injection detection, retrieval isolation, tool authorization, output validation."
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "group": "Languages",
+      "items": [
+        "Python",
+        "TypeScript",
+        "Go",
+        "Rust (reading & fixes)",
+        "Solidity"
+      ]
+    },
+    {
+      "group": "Backend",
+      "items": [
+        "PostgreSQL",
+        "Redis",
+        "SQLAlchemy",
+        "REST & gRPC",
+        "Temporal",
+        "Celery"
+      ]
+    },
+    {
+      "group": "AI systems",
+      "items": [
+        "LLMs & RAG",
+        "Agents & tool use",
+        "Fine-tuning, LoRA",
+        "Evaluation",
+        "Vector search"
+      ]
+    },
+    {
+      "group": "Platform",
+      "items": [
+        "AWS",
+        "Kubernetes",
+        "Docker",
+        "Terraform",
+        "GitHub Actions"
+      ]
+    }
+  ]
+}

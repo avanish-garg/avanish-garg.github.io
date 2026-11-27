@@ -1,0 +1,712 @@
+{
+  "temporalio/ai-integrations#54": {
+    "kind": "fix",
+    "area": "OpenAI Agents tools",
+    "headline": "Function tool metadata was lost and unsupported tools hung workflows",
+    "symptom": "Tool search with deferred or namespaced function tools did not work through the plugin, and unsupported tools made the workflow hang until its timeout.",
+    "fix": "`FunctionToolInput` carries `defer_loading`, `namespace`, `allowed_callers` and `output_json_schema`. `LocalShellTool`, `ComputerTool` and `ProgrammaticToolCallingTool` raise `AgentsWorkflowError`.",
+    "silent": false,
+    "tags": [
+      "python",
+      "temporal",
+      "openai-agents",
+      "workflows"
+    ],
+    "issue": 52,
+    "featured": false,
+    "story": null
+  },
+  "temporalio/ai-integrations#55": {
+    "kind": "fix",
+    "area": "OpenAI Agents runner",
+    "headline": "Resuming a serialized `RunState` hung the workflow",
+    "symptom": "Resuming a serialized `RunState` in a workflow, for example tool approvals carried across `continue_as_new`, hung the workflow.",
+    "fix": "`install_model_provider` sets a Temporal `ModelProvider` on the `RunConfig`, so a state restored with the stock `RunState.from_string` still runs its model calls as activities.",
+    "silent": false,
+    "tags": [
+      "python",
+      "temporal",
+      "openai-agents",
+      "workflows"
+    ],
+    "issue": 53,
+    "featured": false,
+    "story": null
+  },
+  "temporalio/ai-integrations#92": {
+    "kind": "fix",
+    "area": "Tool argument parsing",
+    "headline": "Malformed tool arguments failed the workflow instead of the tool call",
+    "symptom": "One malformed model tool call (bad JSON, a JSON list, a missing or wrong-typed argument) retried the workflow task until the execution timeout or failed the whole workflow.",
+    "fix": "`_parse_tool_arguments` turns bad arguments into a `ModelBehaviorError` whose text is returned as the tool output in `activity_as_tool` and `nexus_operation_as_tool`. `failure_error_function=None` opts out.",
+    "silent": false,
+    "tags": [
+      "python",
+      "temporal",
+      "openai-agents",
+      "nexus"
+    ],
+    "issue": 91,
+    "featured": false,
+    "story": null
+  },
+  "temporalio/ai-integrations#135": {
+    "kind": "fix",
+    "area": "Gemini activities",
+    "headline": "Permanent Gemini HTTP errors were retried until the activity timed out",
+    "symptom": "A 400/401/403/404 from Gemini Interactions, Agents or Files calls was retried by the default policy until the activity timed out, so a bad argument or a revoked key looked like a hung workflow.",
+    "fix": "`_classify_errors` wraps 14 activities and maps status errors to an `ApplicationError` that is retryable only for 408, 429, 500, 502, 503 and 504. Errors without an HTTP status stay retryable.",
+    "silent": false,
+    "tags": [
+      "python",
+      "temporal",
+      "gemini",
+      "retries"
+    ],
+    "issue": 134,
+    "featured": false,
+    "story": null
+  },
+  "temporalio/ai-integrations#146": {
+    "kind": "fix",
+    "area": "Strands model activity",
+    "headline": "Context window overflow failed the workflow instead of being recovered",
+    "symptom": "Strands recovers from `ContextWindowOverflowException` by reducing the conversation, but under `TemporalAgent` the exception stayed inside the activity failure, so the first overflow failed the whole workflow.",
+    "fix": "`TemporalModel.stream` rebuilds the Strands exception from the `ActivityError` cause, behind a `workflow.patched` marker. `StrandsPlugin` registers it as a workflow failure exception type.",
+    "silent": false,
+    "tags": [
+      "python",
+      "temporal",
+      "strands",
+      "replay"
+    ],
+    "issue": 145,
+    "featured": true,
+    "story": "A model call that overflowed the context window failed the whole workflow, although a plain Strands `Agent` shrinks the conversation and retries. The exception crossed the activity boundary as a typed `ApplicationError` inside an `ActivityError`, where Strands' event loop could not catch it. `TemporalModel.stream` now re-raises `ContextWindowOverflowException`, guarded by a `workflow.patched` marker. Tests compare against a plain `Agent` and replay recorded legacy histories."
+  },
+  "temporalio/ai-integrations#148": {
+    "kind": "fix",
+    "area": "Strands MCP client",
+    "headline": "MCP tool prefix was ignored and tool annotations were dropped",
+    "symptom": "With a `prefix` on the worker-side `MCPClient`, the model saw `echo` instead of `gh_echo`, calling `gh_echo` failed with \"Unknown tool\", and two servers exposing the same tool name collided so one tool was lost.",
+    "fix": "`_MCPToolInfo` gains `agent_name` and `annotations`. `TemporalMCPTool` exposes the prefixed name and annotations to the model and still sends the server-side name to the call-tool activity.",
+    "silent": true,
+    "tags": [
+      "python",
+      "temporal",
+      "mcp",
+      "strands"
+    ],
+    "issue": 147,
+    "featured": false,
+    "story": null
+  },
+  "temporalio/ai-integrations#150": {
+    "kind": "fix",
+    "area": "Strands binary payloads",
+    "headline": "Image, document and reasoning bytes broke Strands activities",
+    "symptom": "A prompt with an image failed the workflow task on every attempt, an ASCII-only document reached the model as `str`, and an MCP tool that returned an image was re-run on every retry.",
+    "fix": "`_bytes_values` tags only the known `bytes` fields as base64 in model inputs, stream events and MCP tool results, and the receiving side restores them. Messages without bytes encode to the same JSON as before.",
+    "silent": false,
+    "tags": [
+      "python",
+      "temporal",
+      "strands",
+      "serialization"
+    ],
+    "issue": 149,
+    "featured": true,
+    "story": "Sending an image through a Strands agent on Temporal failed the workflow task on every attempt, and an ASCII document arrived at the model as `str`. The JSON payload converter cannot carry raw `bytes`: non-UTF-8 bytes fail to serialize and ASCII bytes decode as text. The fix tags only the known `bytes` fields as base64 in `_bytes_values.py` and restores them on the other side, leaving other JSON alone. Round-trip, workflow, marker-collision and legacy replay tests cover it."
+  },
+  "temporalio/ai-integrations#180": {
+    "kind": "fix",
+    "area": "Gemini file uploads",
+    "headline": "Binary file uploads failed on UTF-8 encoding before any activity ran",
+    "symptom": "Uploading a PDF, image or audio stream raised `invalid utf-8 sequence` while the workflow encoded the activity input. No activity was scheduled and the workflow task was retried until the workflow timed out.",
+    "fix": "Upload requests carry the content in a `file_base64` field, and `_upload_source` decodes it in the activity. `file_bytes` is still read, so an upload scheduled before the upgrade keeps working.",
+    "silent": false,
+    "tags": [
+      "python",
+      "temporal",
+      "gemini",
+      "serialization"
+    ],
+    "issue": 179,
+    "featured": false,
+    "story": null
+  },
+  "temporalio/sdk-python#2005": {
+    "kind": "fix",
+    "area": "Workflow update validators",
+    "headline": "`async def` update validators never ran, so every update was accepted",
+    "symptom": "An `async def` update validator was accepted but never awaited. The validation never ran and every update was accepted, with only a `RuntimeWarning` on the worker.",
+    "fix": "`_UpdateDefinition.set_validator` raises `ValueError` for an `async def` function, which covers `@update_method.validator`, `set_update_handler` and `set_dynamic_update_handler`.",
+    "silent": true,
+    "tags": [
+      "python",
+      "temporal",
+      "workflows",
+      "sdk"
+    ],
+    "issue": 2004,
+    "featured": true,
+    "story": "A workflow with an `async def` update validator accepted every update. `WorkflowInboundImpl.handle_update_validator` calls validators synchronously and never awaits them, so the coroutine was dropped with only a `RuntimeWarning`. `_UpdateDefinition.set_validator` now raises `ValueError` when the validator is registered, before a dynamic handler replaces the existing one. Three new tests cover the decorator, a sync validator and both dynamic registration paths."
+  },
+  "temporalio/sdk-python#2039": {
+    "kind": "fix",
+    "area": "Pydantic payload converter",
+    "headline": "`ToJsonOptions` dropped field aliases and wrote inf/nan as null",
+    "symptom": "With `ToJsonOptions` set, aliased fields were encoded under their field name, so a receiver that accepts only the alias silently used the field default, and top-level `inf`/`nan` became `null`.",
+    "fix": "`PydanticJSONPlainPayloadConverter` builds its serializer with `ser_json_inf_nan` set to `constants` and passes `by_alias=True` to `to_json`, so the options path produces the same bytes as the default path.",
+    "silent": true,
+    "tags": [
+      "python",
+      "temporal",
+      "pydantic",
+      "serialization"
+    ],
+    "issue": 2038,
+    "featured": false,
+    "story": null
+  },
+  "temporalio/sdk-python#2041": {
+    "kind": "fix",
+    "area": "Lambda worker OTel",
+    "headline": "A new OTel tracer provider leaked on every warm Lambda invocation",
+    "symptom": "`apply_defaults` built a new `TracerProvider` and OTLP `BatchSpanProcessor` on every Lambda invocation. From the second warm invocation it was never installed or shut down, so a thread and gRPC channel leaked each time.",
+    "fix": "`_ensure_tracer_provider` installs the global provider once and returns early on later calls. If another provider already owns the global slot, the unused one is shut down immediately.",
+    "silent": false,
+    "tags": [
+      "python",
+      "temporal",
+      "opentelemetry",
+      "aws-lambda"
+    ],
+    "issue": 2040,
+    "featured": false,
+    "story": null
+  },
+  "roboflow/supervision#2703": {
+    "kind": "fix",
+    "area": "Dataset export",
+    "headline": "Masks with holes were exported as two instances of the same class",
+    "symptom": "A mask with a hole was exported to YOLO, Pascal VOC and LabelMe as two instances, one for the outer contour and one for the hole. A ring mask of area 2100 reloaded as two instances with areas [2500, 480].",
+    "fix": "`approximate_mask_with_polygons` gets an opt-in `bridge_holes` that joins each hole to its outer contour along a seam. `as_yolo`, `as_pascal_voc` and `as_labelme` pass `bridge_holes=True`.",
+    "silent": true,
+    "tags": [
+      "python",
+      "computer-vision",
+      "datasets"
+    ],
+    "issue": 2702,
+    "featured": false,
+    "story": null
+  },
+  "roboflow/supervision#2705": {
+    "kind": "fix",
+    "area": "CompactMask resize",
+    "headline": "`CompactMask.resize` did not match dense nearest-neighbour resize",
+    "symptom": "`CompactMask.resize` gave different masks than `cv2.resize(..., INTER_NEAREST)`: a 20x20 square resized from 640x640 to 1920x1920 covered 3364 px instead of 3600, and a 1x80 line resized 2x covered 159 px instead of 320.",
+    "fix": "`_nearest_source_index` computes, per axis, the source index each output pixel samples through the active resize backend. Each crop is indexed with it and re-encoded. The inexact RLE-direct path is removed.",
+    "silent": true,
+    "tags": [
+      "python",
+      "computer-vision",
+      "numpy",
+      "opencv"
+    ],
+    "issue": 2704,
+    "featured": true,
+    "story": "`CompactMask.resize` returned masks that differed from dense `cv2.resize(..., INTER_NEAREST)`, and the existing parity test compared boolean arrays with a tolerance of 1, so it could not fail. It rounded each crop's offset and resized crops independently. `_nearest_source_index` now computes, once per axis, the source index each output pixel samples, and crops are indexed with it. New exact-equality tests failed on `develop` (41 of 54) and a 6000-case fuzz shows 0 mismatches."
+  },
+  "roboflow/supervision#2707": {
+    "kind": "fix",
+    "area": "CSV sink",
+    "headline": "`CSVSink` wrote NumPy arrays as truncated, unparseable strings",
+    "symptom": "`sv.CSVSink` wrote arrays through NumPy's `str()`: a 1536-d float32 embedding came out summarised with an ellipsis (6 of 1536 values recoverable) and OBB corner arrays contained newlines.",
+    "fix": "`CSVSink._format_cell` writes any `np.ndarray` with `ndim > 0` as `json.dumps(value.tolist())`, the same values `JSONSink` emits. Arrays JSON cannot represent keep the old `str()` form.",
+    "silent": true,
+    "tags": [
+      "python",
+      "computer-vision",
+      "numpy",
+      "csv"
+    ],
+    "issue": 2706,
+    "featured": false,
+    "story": null
+  },
+  "roboflow/supervision#2793": {
+    "kind": "fix",
+    "area": "Gemini VLM parsing",
+    "headline": "One out-of-range Gemini box discarded the whole parsed response",
+    "symptom": "A `box_2d` coordinate above 1000 or below 0 raised `ValueError: could not broadcast input array` in `from_google_gemini_2_5`, and the whole response was lost, including every valid item.",
+    "fix": "The parser computes the part of the box inside the image and resamples only that part of the PNG mask with `Image.resize(..., box=...)`. A box wholly outside the image gets an all-false mask.",
+    "silent": false,
+    "tags": [
+      "python",
+      "computer-vision",
+      "gemini",
+      "vlm"
+    ],
+    "issue": 2792,
+    "featured": false,
+    "story": null
+  },
+  "roboflow/supervision#2969": {
+    "kind": "fix",
+    "area": "Dataset split",
+    "headline": "Float rounding dropped one train item in `train_test_split`",
+    "symptom": "`train_test_split` computed the train size as `int(len(data) * train_ratio)`, so 90 images at `split_ratio=0.7` gave 62 train / 28 test instead of 63 / 27. One item silently moved from train to test.",
+    "fix": "`_train_split_index` reads the ratio as its shortest decimal with `Fraction(str(float(ratio)))` and multiplies it exactly, rounding down as before. Shuffle and ordering are unchanged.",
+    "silent": true,
+    "tags": [
+      "python",
+      "computer-vision",
+      "datasets",
+      "floating-point"
+    ],
+    "issue": 2968,
+    "featured": false,
+    "story": null
+  },
+  "roboflow/supervision#2972": {
+    "kind": "fix",
+    "area": "Non-max merge",
+    "headline": "NMM at threshold 0 merged detections that did not overlap",
+    "symptom": "`Detections.with_nmm(threshold=0.0)` merged detections with an IoU of exactly 0. Three disjoint same-class boxes became one `[0, 0, 210, 210]` box, while `with_nms(threshold=0.0)` kept all three.",
+    "fix": "`_is_mergeable_overlap` requires `overlaps >= iou_threshold` and `overlaps > 0`, and is used at the four NMM grouping sites. For any threshold above 0 the result is identical to before.",
+    "silent": true,
+    "tags": [
+      "python",
+      "computer-vision",
+      "detection"
+    ],
+    "issue": 2971,
+    "featured": false,
+    "story": null
+  },
+  "roboflow/supervision#2974": {
+    "kind": "fix",
+    "area": "KeyPoints data",
+    "headline": "`KeyPoints.__setitem__` accepted data of the wrong length",
+    "symptom": "`KeyPoints.__setitem__` stored any list or array regardless of length. The value then failed later and far from the assignment, for example an `IndexError` in `as_detections()`.",
+    "fix": "`__setitem__` calls the existing `_validate_data({key: value}, len(self))` before storing and raises `ValueError` at assignment time, like `Detections.__setitem__`.",
+    "silent": false,
+    "tags": [
+      "python",
+      "computer-vision",
+      "validation"
+    ],
+    "issue": 2973,
+    "featured": false,
+    "story": null
+  },
+  "roboflow/supervision#2976": {
+    "kind": "fix",
+    "area": "Mask anchors",
+    "headline": "Empty masks anchored at (0, 0) and caused phantom line crossings",
+    "symptom": "For `CENTER_OF_MASS`, a detection whose mask had no pixels was anchored at the frame's top-left corner. A stationary object with one empty-mask frame made `LineZone` count a crossing (in=1, out=1).",
+    "fix": "`Detections.get_anchors_coordinates` uses the center of the `xyxy` box for detections with `area == 0`, for dense masks and `CompactMask`. Centroids of non-empty masks are unchanged.",
+    "silent": true,
+    "tags": [
+      "python",
+      "computer-vision",
+      "tracking"
+    ],
+    "issue": 2975,
+    "featured": false,
+    "story": null
+  },
+  "lancedb/lancedb#4542": {
+    "kind": "fix",
+    "area": "Embedding retries",
+    "headline": "Permanent embedding errors were retried with an uncapped backoff",
+    "symptom": "HTTP 400/404/422 and other 4xx embedding errors were retried the full `max_retries` times with an uncapped backoff, so a typo'd model name looked like a hang of about an hour.",
+    "fix": "A 4xx status other than 408/409/429 is raised immediately. A new `max_delay=60` caps the delay and equal jitter is applied, so the worst case with defaults is about 182 s.",
+    "silent": false,
+    "tags": [
+      "python",
+      "vector-db",
+      "embeddings",
+      "retries"
+    ],
+    "issue": 4541,
+    "featured": false,
+    "story": null
+  },
+  "lancedb/lancedb#4544": {
+    "kind": "fix",
+    "area": "Table optimize",
+    "headline": "`optimize()` failed once a tagged version aged past the cleanup cutoff",
+    "symptom": "`optimize()` failed once a tagged version was older than the cleanup cutoff, although the docs say tagged versions are exempt from cleanup. The failed prune also skipped the index-optimize step.",
+    "fix": "`cleanup_old_versions` and `cleanup_old_versions_before` in `optimize.rs` default `error_if_tagged_old_versions` to `false`, so tagged versions are retained. `Some(true)` still opts in to the error.",
+    "silent": false,
+    "tags": [
+      "rust",
+      "python",
+      "vector-db",
+      "versioning"
+    ],
+    "issue": 4543,
+    "featured": false,
+    "story": null
+  },
+  "lancedb/lancedb#4682": {
+    "kind": "fix",
+    "area": "Query expressions",
+    "headline": "`and`/`or` on an `Expr` silently dropped filter predicates",
+    "symptom": "`Expr` had no `__bool__`, so `and`, `or`, `not` and chained comparisons lost a predicate without an error: `where(lit(2) < col(\"id\") < lit(5))` returned ids 0..4, with the lower bound dropped.",
+    "fix": "`Expr.__bool__` raises `TypeError` with a hint to use `&`, `|`, `~` and `Expr.isin()`. `LanceHybridQueryBuilder` no longer truth-tests `self._where`, so `.where(Expr)` still applies on hybrid queries.",
+    "silent": true,
+    "tags": [
+      "python",
+      "vector-db",
+      "query-builder"
+    ],
+    "issue": 4681,
+    "featured": true,
+    "story": "Filters written with Python's `and`, `or`, `not` or chained comparisons returned wrong rows: `(col(\"id\") > 7) and (col(\"g\") == 0)` returned all even ids. Those operators call `bool()` on an `Expr`, which had no `__bool__` and was always `True`, so one predicate vanished. `Expr.__bool__` now raises `TypeError`, and the hybrid builder's `if self._where:` check was replaced so `.where(Expr)` keeps working. 21 new tests cover truthiness and the `where` builders."
+  },
+  "ComposioHQ/composio#4721": {
+    "kind": "feature",
+    "area": "OpenAI Agents provider",
+    "headline": "Strict-mode support for the Python OpenAI Agents provider",
+    "symptom": "The Python `OpenAIAgentsProvider` had no constructor and hardcoded `strict_json_schema=False`, unlike the TypeScript provider's `{ strict }` option. The docs called this out as a Python-only gap.",
+    "fix": "With `strict=True`, `wrap_tool` registers the tool with a schema normalized by `to_strict_json_schema` and `strict_json_schema=True`. Schemas strict mode cannot express fall back to the non-strict path.",
+    "silent": false,
+    "tags": [
+      "python",
+      "openai-agents",
+      "json-schema"
+    ],
+    "issue": 4719,
+    "featured": false,
+    "story": null
+  },
+  "ComposioHQ/composio#4722": {
+    "kind": "feature",
+    "area": "Anthropic provider",
+    "headline": "Prompt-caching option for the Python Anthropic provider",
+    "symptom": "The Python `AnthropicProvider` had no `cache_control` option, unlike the TypeScript provider's `cacheTools`, and the docs described tool caching as TypeScript-specific.",
+    "fix": "A `cache_tools` constructor option (default `False`) attaches ephemeral `cache_control` to tool definitions. `wrap_tools` marks only the last tool, because a breakpoint caches everything up to and including it.",
+    "silent": false,
+    "tags": [
+      "python",
+      "anthropic",
+      "prompt-caching"
+    ],
+    "issue": 4720,
+    "featured": false,
+    "story": null
+  },
+  "ComposioHQ/composio#4724": {
+    "kind": "fix",
+    "area": "Anthropic provider",
+    "headline": "`cacheTools` exceeded Anthropic's limit of 4 cache breakpoints",
+    "symptom": "With `cacheTools: true`, a `cache_control` breakpoint went on every wrapped tool and every `tool_result`. Anthropic allows at most 4 per request, so a caller with 5 or more tools had the whole request rejected.",
+    "fix": "`wrapTools` keeps `cache_control` only on the last tool and deletes the key from the others. `handleToolCalls` no longer marks `tool_result` blocks.",
+    "silent": false,
+    "tags": [
+      "typescript",
+      "anthropic",
+      "prompt-caching"
+    ],
+    "issue": 4723,
+    "featured": false,
+    "story": null
+  },
+  "mlflow/mlflow#25852": {
+    "kind": "feature",
+    "area": "Fluent tracking API",
+    "headline": "Fluent `restore_experiment()` and `restore_run()` next to delete",
+    "symptom": "`mlflow.delete_experiment()` and `mlflow.delete_run()` existed in the fluent API, but restore was only reachable through `MlflowClient`, the REST RPCs, the CLI and the UI.",
+    "fix": "`restore_experiment()` and `restore_run()` in `mlflow/tracking/fluent.py` delegate to the existing `MlflowClient` methods and are exported from `mlflow/__init__.py`.",
+    "silent": false,
+    "tags": [
+      "python",
+      "mlops",
+      "tracking"
+    ],
+    "issue": 25733,
+    "featured": false,
+    "story": null
+  },
+  "mlflow/mlflow#25967": {
+    "kind": "feature",
+    "area": "Prompt registry search",
+    "headline": "`order_by` for `search_prompts()` in the client, fluent and genai APIs",
+    "symptom": "The store already implemented `order_by` for prompt search, but `MlflowClient.search_prompts`, the shared fluent function and `mlflow.genai.search_prompts` never exposed it.",
+    "fix": "`order_by` is threaded through all three layers, placed immediately before `page_token` to match the parameter order already used in `RegistryClient` and `AbstractStore`.",
+    "silent": false,
+    "tags": [
+      "python",
+      "mlops",
+      "prompts"
+    ],
+    "issue": 25909,
+    "featured": false,
+    "story": null
+  },
+  "docling-project/docling#4374": {
+    "kind": "fix",
+    "area": "DOCX backend",
+    "headline": "DOCX footnote and endnote text was dropped during conversion",
+    "symptom": "Footnote and endnote body text in a DOCX never reached the converted document. The in-body reference carries no text, and the separate `word/footnotes.xml` and `word/endnotes.xml` parts were not read.",
+    "fix": "`_add_footnotes_and_endnotes` parses the two OPC parts and adds each note body as a `FOOTNOTE` item in the furniture layer. Word's separator placeholders are skipped.",
+    "silent": true,
+    "tags": [
+      "python",
+      "docx",
+      "document-parsing"
+    ],
+    "issue": 4372,
+    "featured": false,
+    "story": null
+  },
+  "docling-project/docling#4375": {
+    "kind": "fix",
+    "area": "OpenDocument backend",
+    "headline": "ODT footnote text was spliced into the middle of the citing paragraph",
+    "symptom": "A footnote or endnote body in an ODT file was concatenated into the middle of the paragraph that cited it, corrupting the reading-order text.",
+    "fix": "`_odf_text_runs` returns nothing inline for `text:note`. A new `_add_footnotes` pass adds each note body as a `FOOTNOTE` item in the furniture layer, wired into `OdtDocumentBackend.convert()`.",
+    "silent": true,
+    "tags": [
+      "python",
+      "odf",
+      "document-parsing"
+    ],
+    "issue": 4373,
+    "featured": true,
+    "story": "Converting an ODT file with a footnote produced a paragraph with the footnote body in the middle of the sentence. `_odf_text_runs` had no case for `text:note`, so it recursed into the note's citation and body like any inline span. It now returns nothing for `text:note`, and `_add_footnotes` recovers each body as a separate `FOOTNOTE` item in the furniture layer. A regression test builds a minimal ODT with `odfdo` and checks both the clean paragraph and the recovered note."
+  },
+  "truera/trulens#2795": {
+    "kind": "fix",
+    "area": "Bedrock provider",
+    "headline": "Bedrock provider ignored `response_format` without saying so",
+    "symptom": "Bedrock's `_create_chat_completion` accepted `response_format` but never used it and logged nothing. Scores were still correct through the plain-string fallback, so the gap was in diagnosability.",
+    "fix": "`_create_chat_completion` logs at debug level that `response_format` is ignored, mirroring the message the LangChain provider already emits for the same situation.",
+    "silent": false,
+    "tags": [
+      "python",
+      "llm-evals",
+      "bedrock"
+    ],
+    "issue": 2794,
+    "featured": false,
+    "story": null
+  },
+  "truera/trulens#2859": {
+    "kind": "fix",
+    "area": "LangChain provider",
+    "headline": "System messages were sent to the judge model as AI turns",
+    "symptom": "`_convert_message` mapped `{\"role\": \"system\"}` dicts to `AIMessage`. With a `BaseChatModel`, the judge's rubric and instructions were sent labeled as a prior AI turn instead of a system directive.",
+    "fix": "`_convert_message` gets a `system` branch that returns `SystemMessage`, plus the missing import. A new test covers all four message-role paths.",
+    "silent": true,
+    "tags": [
+      "python",
+      "llm-evals",
+      "langchain"
+    ],
+    "issue": 2858,
+    "featured": false,
+    "story": null
+  },
+  "getlago/lago-api#6306": {
+    "kind": "feature",
+    "area": "Coupon webhooks",
+    "headline": "Coupon create, update, delete and terminate webhooks",
+    "symptom": "Creating, updating, deleting or terminating a coupon sent no webhook, unlike plans, billable metrics and features, so a system that mirrors coupons from the webhooks could not keep them in sync.",
+    "fix": "Adds `coupon.created`, `coupon.updated`, `coupon.deleted` and `coupon.terminated`, sent by the coupon services with the coupon object as payload and declared in `config/webhook_event_types.yml`.",
+    "silent": false,
+    "tags": [
+      "ruby",
+      "rails",
+      "webhooks",
+      "billing"
+    ],
+    "issue": 6307,
+    "featured": false,
+    "story": null
+  },
+  "getlago/lago-api#6308": {
+    "kind": "feature",
+    "area": "Add-on webhooks",
+    "headline": "Add-on create, update and delete webhooks",
+    "symptom": "Creating, updating or deleting an add-on sent no webhook, unlike plans, billable metrics and features.",
+    "fix": "Adds `add_on.created`, `add_on.updated` and `add_on.deleted`, sent by the create, update and destroy services. The payload is the add-on object with its `taxes`.",
+    "silent": false,
+    "tags": [
+      "ruby",
+      "rails",
+      "webhooks",
+      "billing"
+    ],
+    "issue": 6309,
+    "featured": false,
+    "story": null
+  },
+  "collabora/WhisperLive#545": {
+    "kind": "fix",
+    "area": "OpenVINO backend",
+    "headline": "`initial_prompt` and `hotwords` did nothing on the OpenVINO backend",
+    "symptom": "`TranscriptionClient(initial_prompt=..., hotwords=...)` worked on the faster_whisper backend but silently did nothing on OpenVINO: the server did not forward them and the backend never used them.",
+    "fix": "`server.py` forwards both options, `ServeClientOpenVINO` stores them, and `WhisperOpenVINO.transcribe` passes them to `generate()` on each call.",
+    "silent": true,
+    "tags": [
+      "python",
+      "speech-to-text",
+      "openvino"
+    ],
+    "issue": 544,
+    "featured": false,
+    "story": null
+  },
+  "collabora/WhisperLive#547": {
+    "kind": "feature",
+    "area": "OpenVINO backend",
+    "headline": "Speaker diarization and translation on the OpenVINO backend",
+    "symptom": "Diarization and real-time translation were implemented in the shared `ServeClientBase` and worked on faster_whisper, but `ServeClientOpenVINO` was never given the `diarization` and `translation_queue` parameters.",
+    "fix": "`ServeClientOpenVINO` accepts both and forwards them to the base class. `initialize_client` creates the diarizer once, outside the per-backend `try` blocks, and shares it with the backend.",
+    "silent": false,
+    "tags": [
+      "python",
+      "speech-to-text",
+      "openvino",
+      "diarization"
+    ],
+    "issue": 546,
+    "featured": false,
+    "story": null
+  },
+  "celery/celery#10988": {
+    "kind": "fix",
+    "area": "Events state",
+    "headline": "Tasks were indexed under the client hostname, not the worker",
+    "symptom": "With `task_send_sent_event=True`, `State.tasks_by_worker` filed a task under the client hostname and never under the worker that ran it. A task whose first event carried no name never reached `tasks_by_type`.",
+    "fix": "`State.event` fills `tasks_by_type` when the name becomes known and `tasks_by_worker` on worker events, moving a retried task off its old worker. `tasks_by_worker(hostname)` skips tasks with no worker.",
+    "silent": true,
+    "tags": [
+      "python",
+      "task-queue",
+      "events",
+      "monitoring"
+    ],
+    "issue": 10987,
+    "featured": true,
+    "story": "With `task_send_sent_event=True`, `State.tasks_by_worker` listed tasks under the sending client and never under the worker that ran them. Both indexes were written only when a task was created (`if task_created`), and the creating event was the client's `task-sent`. `State.event` now updates the worker index on worker events when the worker changed, and the type index when the name changed. Seven new tests in `t/unit/events/test_state.py` fail on `main` and pass with it."
+  },
+  "qdrant/qdrant#10968": {
+    "kind": "fix",
+    "area": "gRPC request metrics",
+    "headline": "gRPC metrics were missing for five Points operations",
+    "symptom": "`grpc_responses_total` and latency metrics were absent for DeleteVectors, CreateFieldIndex, DeleteFieldIndex, SearchMatrixPairs and SearchMatrixOffsets, while `rest_responses_total` had their REST siblings.",
+    "fix": "Adds the five `/qdrant.Points/...` entries to `GRPC_ENDPOINT_WHITELIST` in `src/common/metrics/requests.rs`, keeping the binary-searched array sorted.",
+    "silent": true,
+    "tags": [
+      "rust",
+      "vector-db",
+      "grpc",
+      "metrics"
+    ],
+    "issue": 10943,
+    "featured": true,
+    "story": "Five gRPC operations never appeared in `grpc_responses_total` or the latency metrics, although their REST siblings did. `GRPC_ENDPOINT_WHITELIST` had drifted from `REST_ENDPOINT_WHITELIST`, and operations missing from it were left out. The fix adds the five `/qdrant.Points/...` entries in sorted order, since the array is binary-searched. Checked on a debug build: after calling the RPCs with grpcurl, `/metrics` listed only `Search` on `dev` and all five on the branch."
+  },
+  "apache/airflow#72424": {
+    "kind": "docs",
+    "area": "Listener docs",
+    "headline": "Documented that `on_task_instance_failed` also fires for retries",
+    "symptom": "The hookspec docstring read \"Execute when task state changes to FAIL\", but `on_task_instance_failed` also fires for an attempt that will be retried, with the task instance already `UP_FOR_RETRY`.",
+    "fix": "Updates the hookspec docstring, the listeners guide and the example listener, which now checks `task_instance.state` to tell `UP_FOR_RETRY` from `FAILED`.",
+    "silent": false,
+    "tags": [
+      "python",
+      "docs",
+      "listeners"
+    ],
+    "issue": null,
+    "featured": false,
+    "story": null
+  },
+  "_repos": {
+    "temporalio/ai-integrations": {
+      "what": "Temporal integrations for AI agent frameworks",
+      "lang": "Python",
+      "focus": "Errors, tool metadata and binary payloads crossing activity boundaries for OpenAI Agents, Strands and Gemini",
+      "stars": 41
+    },
+    "temporalio/sdk-python": {
+      "what": "Durable workflow engine, Python SDK",
+      "lang": "Python",
+      "focus": "Update validator checks, Pydantic converter wire format and OTel provider reuse in the Lambda worker",
+      "stars": 1256
+    },
+    "roboflow/supervision": {
+      "what": "Computer vision toolkit for detections, masks and datasets",
+      "lang": "Python",
+      "focus": "Wrong results in mask resize, dataset export and split, NMM, mask anchors, CSV output and VLM parsing",
+      "stars": 51737
+    },
+    "lancedb/lancedb": {
+      "what": "Embedded vector database and retrieval library",
+      "lang": "Python, Rust",
+      "focus": "Embedding retry policy, tagged versions in `optimize()` and `Expr` truthiness dropping filter predicates",
+      "stars": 11995
+    },
+    "ComposioHQ/composio": {
+      "what": "Tool integration platform for AI agents",
+      "lang": "Python, TypeScript",
+      "focus": "Strict mode and prompt caching for the Python providers, and a cache breakpoint limit fix in TypeScript",
+      "stars": 31320
+    },
+    "mlflow/mlflow": {
+      "what": "Open source platform for ML and LLM tracking and evaluation",
+      "lang": "Python",
+      "focus": "Fluent restore functions for experiments and runs, and `order_by` for prompt search",
+      "stars": 28987
+    },
+    "docling-project/docling": {
+      "what": "Document conversion library for gen AI pipelines",
+      "lang": "Python",
+      "focus": "Footnote and endnote handling in the DOCX and OpenDocument backends",
+      "stars": 71128
+    },
+    "truera/trulens": {
+      "what": "Evaluation and tracking for LLM apps and agents",
+      "lang": "Python",
+      "focus": "Provider fixes: LangChain system message mapping and Bedrock `response_format` disclosure",
+      "stars": 3701
+    },
+    "getlago/lago-api": {
+      "what": "Open source metering and usage-based billing API",
+      "lang": "Ruby",
+      "focus": "Lifecycle webhooks for coupons and add-ons",
+      "stars": 445
+    },
+    "collabora/WhisperLive": {
+      "what": "Near-real-time Whisper transcription server",
+      "lang": "Python",
+      "focus": "OpenVINO backend parity: initial prompt, hotwords, speaker diarization and translation",
+      "stars": 4366
+    },
+    "celery/celery": {
+      "what": "Distributed task queue",
+      "lang": "Python",
+      "focus": "Event state indexes: tasks filed under the worker and type known at event time",
+      "stars": 29273
+    },
+    "qdrant/qdrant": {
+      "what": "Vector database and vector search engine",
+      "lang": "Rust",
+      "focus": "gRPC request metrics whitelist brought in line with its REST sibling",
+      "stars": 35735
+    },
+    "apache/airflow": {
+      "what": "Platform to author, schedule and monitor workflows",
+      "lang": "Python",
+      "focus": "Listener documentation for `on_task_instance_failed` firing on retried attempts",
+      "stars": 47700
+    }
+  }
+}

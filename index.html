@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>%%title%%</title>
+  <meta name="description" content="%%description%%">
+  <meta name="author" content="%%name%%">
+  <meta name="theme-color" content="#08090b">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="%%url%%">
+  <meta property="og:type" content="profile">
+  <meta property="og:title" content="%%title%%">
+  <meta property="og:description" content="%%description%%">
+  <meta property="og:url" content="%%url%%">
+  <meta property="og:image" content="%%url%%og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script type="application/ld+json"><!--@jsonld--></script>
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+  <a class="skip" href="#cases">Skip to the case files</a>
+
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader-inner">
+      <span class="loader-label">git merge</span>
+      <span class="loader-count"><b id="loader-n">00</b><i>/ %%merged%%</i></span>
+      <span class="loader-bar"><i id="loader-bar"></i></span>
+    </div>
+  </div>
+
+  <header class="top" id="topbar">
+    <a class="brand" href="#top" aria-label="%%name%%, back to top">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18M6 9c0 5 12 3 12 9" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="4" r="2.2"/><circle cx="6" cy="20" r="2.2"/><circle cx="18" cy="19" r="2.2"/></svg>
+      <span>%%name%%</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#line">Merge line</a>
+      <a href="#cases">Case files</a>
+      <a href="#ledger">Projects</a>
+      <a href="#about">About</a>
+      <a class="nav-cta" href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ───────── Hero ───────── -->
+    <section class="hero" id="top">
+      <div class="hero-inner">
+        <p class="eyebrow"><span class="dot"></span>%%name%% <i>·</i> %%role%% <i>·</i> %%location%%</p>
+        <h1 class="display">
+          <span class="ln"><span>Loud bugs get fixed.</span></span>
+          <span class="ln"><span><em>Silent ones ship.</em></span></span>
+        </h1>
+        <p class="lede">
+          I read the source of the infrastructure other teams build on, find the bugs that never raise
+          an error, and get the fixes merged. <strong>%%merged%% merged pull requests</strong> across
+          <strong>%%repos%% open-source projects</strong> since %%since%%.
+        </p>
+        <div class="cta">
+          <a class="btn btn-solid" href="#line"><span>Fly the merge line</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M2 6.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></a>
+          <a class="btn" href="mailto:%%email%%"><span>%%email%%</span></a>
+        </div>
+      </div>
+      <dl class="stats"><!--@stats--></dl>
+    </section>
+
+    <!-- ───────── The merge line: scroll-driven flight through the 3D graph ───────── -->
+    <section class="flight" id="line" aria-label="Timeline of merged pull requests">
+      <div class="flight-sticky">
+        <div class="hud-top">
+          <p class="kicker"><span>01</span> The merge line</p>
+          <p class="hud-date" id="hud-date" aria-hidden="true"></p>
+        </div>
+
+        <div class="hud-intro" id="hud-intro">
+          <h2>Every branch here is a real pull request, <em>drawn from its own data.</em></h2>
+          <ul class="legend">
+            <li><span class="lg lg-len"></span><b>Length</b> days in review</li>
+            <li><span class="lg lg-dist"></span><b>Distance from main</b> size of the diff</li>
+            <li><span class="lg lg-dots"></span><b>Dots</b> commits</li>
+            <li><span class="lg lg-col"></span><b>Colour</b> project</li>
+          </ul>
+        </div>
+
+        <article class="hud-card" id="hud-card" aria-live="polite" hidden>
+          <header>
+            <span class="hud-index"><b id="c-i">01</b><i>/ %%merged%%</i></span>
+            <span class="hud-repo"><i></i><span id="c-repo"></span></span>
+            <span class="hud-kind" id="c-kind"></span>
+          </header>
+          <h3 id="c-head"></h3>
+          <dl class="hud-ba">
+            <div><dt id="c-bl">Before</dt><dd id="c-before"></dd></div>
+            <div><dt>After</dt><dd id="c-after"></dd></div>
+          </dl>
+          <footer>
+            <span id="c-date"></span>
+            <span class="diff"><b id="c-add"></b> <s id="c-del"></s></span>
+            <span id="c-files"></span>
+            <span id="c-days"></span>
+            <a id="c-link" href="#" rel="noopener">Pull request <svg class="arr" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5l7-7M4 2.5h5.5V8" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></a>
+          </footer>
+        </article>
+
+        <div class="hud-outro" id="hud-outro" hidden>
+          <h2>%%merged%% merged. <em>%%open%% more in review.</em></h2>
+          <p>Keep scrolling for the case files.</p>
+        </div>
+
+        <nav class="rail" id="rail" aria-label="Jump to a pull request"><!--@rail--></nav>
+        <p class="hint" id="hint"><span>Scroll to fly</span><kbd>←</kbd><kbd>→</kbd><span>to step</span></p>
+      </div>
+      <div class="labels" id="labels" aria-hidden="true"></div>
+
+      <div class="timeline-fallback">
+        <h2>All %%merged%% merged pull requests</h2>
+        <ol class="timeline-list"><!--@timeline-list--></ol>
+      </div>
+    </section>
+
+    <div class="content">
+      <!-- ───────── Case files ───────── -->
+      <section class="section" id="cases">
+        <header class="section-head">
+          <p class="kicker"><span>02</span> Case files</p>
+          <h2 class="reveal">Eight worth reading. <em>Most never raised an error, which was the problem.</em></h2>
+        </header>
+        <div class="cases"><!--@cases--></div>
+      </section>
+
+      <!-- ───────── Projects ledger ───────── -->
+      <section class="section" id="ledger">
+        <header class="section-head">
+          <p class="kicker"><span>03</span> Projects</p>
+          <h2 class="reveal">%%repos%% codebases, <em>merged by the people who maintain them.</em></h2>
+        </header>
+        <ol class="ledger"><!--@ledger--></ol>
+      </section>
+
+      <!-- ───────── Method + About ───────── -->
+      <section class="section" id="about">
+        <header class="section-head">
+          <p class="kicker"><span>04</span> How I work</p>
+          <h2 class="reveal">Read the code. <em>Believe the repro.</em></h2>
+        </header>
+        <div class="about-grid">
+          <div class="about-copy"><!--@about--></div>
+          <ol class="method"><!--@method--></ol>
+        </div>
+
+        <div class="split">
+          <h3 class="split-title reveal">Experience</h3>
+          <div class="jobs"><!--@experience--></div>
+        </div>
+        <div class="split">
+          <h3 class="split-title reveal">Toolbox</h3>
+          <div class="skills"><!--@skills--></div>
+        </div>
+      </section>
+
+      <!--@writing-->
+
+      <!-- ───────── Contact ───────── -->
+      <section class="section contact" id="contact">
+        <p class="kicker"><span>06</span> Contact</p>
+        <h2 class="display reveal">Have a system that <em>fails quietly?</em></h2>
+        <p class="contact-sub reveal">%%availability%% <i>·</i> %%location%%</p>
+        <!--@contact-->
+      </section>
+
+      <footer class="foot">
+        <span>© %%year%% %%name%%</span>
+        <span>Pull request data synced from the GitHub API on %%synced%%</span>
+        <a href="#top">Back to top ↑</a>
+      </footer>
+    </div>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
