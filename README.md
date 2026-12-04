@@ -52,6 +52,20 @@ Organisations in `sync.excludeOwners` (`content/site.json`) are left out. Open P
 - `/case/<owner>-<repo>-<number>/` is the page for one PR, with its own title and description
   for link previews.
 
+## Visitor counts (optional)
+
+Cloudflare Web Analytics, free and cookie-free. In the Cloudflare dashboard open Web Analytics,
+add the site's hostname, and copy the site token from the snippet under "Manage site". Put it
+in `content/site.json`:
+
+```json
+"analytics": { "cloudflareToken": "<site token>" }
+```
+
+The beacon is then written into every page of the production build (home, case pages, 404).
+It is left out of the dev server, because the beacon only accepts the configured hostname.
+An empty token means no snippet at all.
+
 ## Deploy (GitHub Pages, free)
 
 Pushing to `main` builds and publishes through `.github/workflows/deploy.yml`, which also

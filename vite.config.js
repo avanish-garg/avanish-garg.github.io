@@ -34,7 +34,7 @@ function siteData() {
       handler(html, ctx) {
         // case.html keeps its %%case-*%% placeholders until the pages are written
         if (/case\.html$/.test(ctx.filename) || ctx.path.startsWith('/case/')) return html;
-        return renderPage(html, buildData());
+        return renderPage(html, buildData(), { analytics: !ctx.server });
       },
     },
     configureServer(server) {
@@ -67,9 +67,9 @@ function siteData() {
       for (const pr of data.prs) {
         const dir = resolve(outDir, 'case', pr.slug);
         mkdirSync(dir, { recursive: true });
-        writeFileSync(resolve(dir, 'index.html'), renderCase(template, data, pr, { root: '../../' }));
+        writeFileSync(resolve(dir, 'index.html'), renderCase(template, data, pr, { root: '../../', analytics: true }));
       }
-      writeFileSync(resolve(outDir, '404.html'), renderNotFound(template, data));
+      writeFileSync(resolve(outDir, '404.html'), renderNotFound(template, data, { analytics: true }));
       writeFileSync(resolve(outDir, 'sitemap.xml'), sitemap(data));
       writeFileSync(resolve(outDir, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${data.site.url}sitemap.xml\n`);
       rmSync(templateFile);

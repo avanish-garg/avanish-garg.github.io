@@ -116,5 +116,8 @@
         "GitHub Actions"
       ]
     }
-  ]
+  ],
+  "analytics": {
+    "cloudflareToken": "1dd371a31d4c4ad19573a24d49a0aba2"
+  }
 }

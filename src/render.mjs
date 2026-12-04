@@ -277,6 +277,21 @@ function jsonLd(d) {
   }).replace(/</g, '\\u003c');
 }
 
+// Cloudflare Web Analytics: cookie-free visitor counting. The snippet is only
+// written when a site token is set in content/site.json and the page is a
+// production build (the beacon rejects other hostnames such as localhost).
+// "spa": false keeps the #pr-N address updates of the flight from being
+// counted as page views.
+function analytics(d, enabled) {
+  const token = d.site.analytics?.cloudflareToken ?? '';
+  if (!enabled || !token) return '';
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) {
+    console.warn('site-data: analytics.cloudflareToken does not look like a Cloudflare site token; snippet left out');
+    return '';
+  }
+  return `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${token}", "spa": false}'></script>`;
+}
+
 function shared(d) {
   const t = d.totals;
   return {
@@ -303,11 +318,12 @@ function fill(html, parts) {
   });
 }
 
-export function renderPage(html, d, { root = './' } = {}) {
+export function renderPage(html, d, { root = './', analytics: withAnalytics = false } = {}) {
   const t = d.totals;
   const first = d.prs[0] ? date(d.prs[0].mergedAt).replace(/ \d+,/, '') : '';
   return fill(html, {
     ...shared(d),
+    analytics: analytics(d, withAnalytics),
     title: `${d.site.name} · ${d.site.role}`,
     description: `${d.site.description} ${t.merged} merged pull requests across ${t.repos} open-source projects.`,
     url: d.site.url,
@@ -455,11 +471,12 @@ function caseBody(d, p, root) {
 </article>`;
 }
 
-export function renderCase(html, d, p, { root = '../../' } = {}) {
+export function renderCase(html, d, p, { root = '../../', analytics: withAnalytics = false } = {}) {
   const r = d.repos[p.repoIndex];
   const url = `${d.site.url}case/${p.slug}/`;
   return fill(html, {
     ...shared(d),
+    analytics: analytics(d, withAnalytics),
     'case-title': `${plain(p.headline)} · ${p.repo} #${p.number} · ${d.site.name}`,
     'case-description': plain(p.symptom || p.title).slice(0, 300),
     'case-url': url,
@@ -470,7 +487,7 @@ export function renderCase(html, d, p, { root = '../../' } = {}) {
   }).replace(/(href|src)="\.\//g, `$1="${root}`);
 }
 
-export function renderNotFound(html, d) {
+export function renderNotFound(html, d, { analytics: withAnalytics = false } = {}) {
   const body = `<article class="cf cf-404">
   <header class="cf-head">
     <p class="kicker"><span>404</span> Not found</p>
@@ -482,6 +499,7 @@ export function renderNotFound(html, d) {
   // The 404 page is served for any missing path, so its links must be absolute.
   return fill(html, {
     ...shared(d),
+    analytics: analytics(d, withAnalytics),
     'case-title': `Not found · ${d.site.name}`,
     'case-description': 'This page does not exist.',
     'case-url': d.site.url,
