@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>%%case-title%%</title>
+  <meta name="description" content="%%case-description%%">
+  <meta name="author" content="%%name%%">
+  <meta name="theme-color" content="#08090b">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="%%case-url%%">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="%%case-title%%">
+  <meta property="og:description" content="%%case-description%%">
+  <meta property="og:url" content="%%case-url%%">
+  <meta property="og:image" content="%%og-image%%">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script>document.documentElement.classList.add('js', 'ready')</script>
+</head>
+<body class="case-page" style="--c: %%case-color%%" data-home="%%home%%">
+  <a class="skip" href="#case">Skip to the case file</a>
+  <div class="case-bg" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="top settled" id="topbar">
+    <a class="brand" href="%%home%%" aria-label="%%name%%, home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18M6 9c0 5 12 3 12 9" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="4" r="2.2"/><circle cx="6" cy="20" r="2.2"/><circle cx="18" cy="19" r="2.2"/></svg>
+      <span>%%name%%</span>
+    </a>
+    <nav aria-label="Site">
+      <a href="%%home%%#line">Merge line</a>
+      <a href="%%home%%#cases">Case files</a>
+      <a href="%%home%%#ledger">Projects</a>
+      <a href="%%home%%#about">About</a>
+      <button class="kbar-btn" type="button" data-kbar aria-label="Search pull requests, projects and sections"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.6 10.6L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Search</span><kbd>⌘K</kbd></button>
+      <a class="nav-cta" href="%%home%%#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="case"><!--@case-body--></main>
+
+  <footer class="foot">
+    <span>© %%year%% %%name%%</span>
+    <span>Pull request data synced from the GitHub API on %%synced%%</span>
+    <a href="%%home%%">All %%merged%% merged pull requests</a>
+  </footer>
+
+  <script type="module" src="/src/case.js"></script>
+</body>
+</html>

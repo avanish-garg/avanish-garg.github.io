@@ -1,101 +1,101 @@
 {
-  "syncedAt": "2026-11-27T07:29:32.300Z",
+  "syncedAt": "2026-12-04T04:22:25.941Z",
   "login": "avanish-garg",
   "totals": {
-    "merged": 38,
+    "merged": 42,
     "repos": 13,
-    "open": 16,
-    "additions": 13489,
-    "deletions": 916
+    "open": 20,
+    "additions": 14900,
+    "deletions": 969
   },
   "repos": [
     {
+      "name": "temporalio/ai-integrations",
+      "stars": 44,
+      "language": "Python",
+      "description": "AI Integrations for Temporal",
+      "merged": 9
+    },
+    {
       "name": "roboflow/supervision",
-      "stars": 51737,
+      "stars": 51790,
       "language": "Python",
       "description": "We write your reusable computer vision tools. 💜",
       "merged": 8
     },
     {
-      "name": "temporalio/ai-integrations",
-      "stars": 41,
-      "language": "Python",
-      "description": "AI Integrations for Temporal",
-      "merged": 8
+      "name": "lancedb/lancedb",
+      "stars": 12039,
+      "language": "Rust",
+      "description": "Developer-friendly OSS embedded retrieval library for multimodal AI. Search More; Manage Less.",
+      "merged": 6
     },
     {
       "name": "ComposioHQ/composio",
-      "stars": 31320,
+      "stars": 31422,
       "language": "TypeScript",
       "description": "Composio powers 1000+ toolkits, tool search, context management, authentication, and a sandboxed workbench to help you build AI agents that turn intent into action.",
       "merged": 3
     },
     {
-      "name": "lancedb/lancedb",
-      "stars": 11995,
-      "language": "Rust",
-      "description": "Developer-friendly OSS embedded retrieval library for multimodal AI. Search More; Manage Less.",
-      "merged": 3
-    },
-    {
       "name": "temporalio/sdk-python",
-      "stars": 1256,
+      "stars": 1262,
       "language": "Python",
       "description": "Temporal Python SDK",
       "merged": 3
     },
     {
       "name": "docling-project/docling",
-      "stars": 71128,
+      "stars": 71414,
       "language": "Python",
       "description": "Get your documents ready for gen AI",
       "merged": 2
     },
     {
       "name": "mlflow/mlflow",
-      "stars": 28987,
+      "stars": 29076,
       "language": "Python",
       "description": "The open source AI engineering platform for agents, LLMs, and ML models. MLflow enables teams of all sizes to debug, evaluate, monitor, and optimize production-quality AI applications while controlling costs and managing access to models and data.",
       "merged": 2
     },
     {
       "name": "collabora/WhisperLive",
-      "stars": 4366,
+      "stars": 4372,
       "language": "Python",
       "description": "A nearly-live implementation of OpenAI's Whisper.",
       "merged": 2
     },
     {
       "name": "truera/trulens",
-      "stars": 3701,
+      "stars": 3714,
       "language": "Python",
       "description": "Evaluation and Tracking for LLM Experiments and AI Agents",
       "merged": 2
     },
     {
       "name": "getlago/lago-api",
-      "stars": 445,
+      "stars": 446,
       "language": "Ruby",
       "description": "Open Source Metering and Usage Based Billing",
       "merged": 2
     },
     {
       "name": "apache/airflow",
-      "stars": 47700,
+      "stars": 47837,
       "language": "Python",
       "description": "Apache Airflow - A platform to programmatically author, schedule, and monitor workflows",
       "merged": 1
     },
     {
       "name": "qdrant/qdrant",
-      "stars": 35735,
+      "stars": 35880,
       "language": "Rust",
       "description": "Qdrant - High-performance, massive-scale Vector Database and Vector Search Engine for the next generation of AI. Also available in the cloud https://cloud.qdrant.io/",
       "merged": 1
     },
     {
       "name": "celery/celery",
-      "stars": 29273,
+      "stars": 29323,
       "language": "Python",
       "description": "Distributed Task Queue (development branch)",
       "merged": 1
@@ -595,6 +595,280 @@
       "deletions": 0,
       "files": 1,
       "commits": 3
+    },
+    {
+      "id": "lancedb/lancedb#5392",
+      "repo": "lancedb/lancedb",
+      "number": 5392,
+      "title": "fix(python): honor fast_search in sync hybrid search",
+      "url": "https://github.com/lancedb/lancedb/pull/5392",
+      "createdAt": "2026-12-03T08:39:14Z",
+      "mergedAt": "2026-12-03T09:06:32Z",
+      "additions": 91,
+      "deletions": 3,
+      "files": 3,
+      "commits": 1
+    },
+    {
+      "id": "lancedb/lancedb#5396",
+      "repo": "lancedb/lancedb",
+      "number": 5396,
+      "title": "fix(python): stop create_index from silently dropping legacy parameters",
+      "url": "https://github.com/lancedb/lancedb/pull/5396",
+      "createdAt": "2026-12-03T08:39:42Z",
+      "mergedAt": "2026-12-03T09:07:00Z",
+      "additions": 197,
+      "deletions": 36,
+      "files": 4,
+      "commits": 1
+    },
+    {
+      "id": "lancedb/lancedb#5394",
+      "repo": "lancedb/lancedb",
+      "number": 5394,
+      "title": "fix(python): pass the full-text query text to rerankers",
+      "url": "https://github.com/lancedb/lancedb/pull/5394",
+      "createdAt": "2026-12-03T08:39:33Z",
+      "mergedAt": "2026-12-03T09:09:16Z",
+      "additions": 146,
+      "deletions": 7,
+      "files": 3,
+      "commits": 2
+    },
+    {
+      "id": "temporalio/ai-integrations#754",
+      "repo": "temporalio/ai-integrations",
+      "number": 754,
+      "title": "[python/strands_agents] fail or cancel the workflow when a model call after a tool call fails or is cancelled",
+      "url": "https://github.com/temporalio/ai-integrations/pull/754",
+      "createdAt": "2026-12-03T08:40:43Z",
+      "mergedAt": "2026-12-03T18:37:59Z",
+      "additions": 977,
+      "deletions": 7,
+      "files": 4,
+      "commits": 1
+    }
+  ],
+  "open": [
+    {
+      "id": "VictoriaMetrics/VictoriaMetrics#12102",
+      "repo": "VictoriaMetrics/VictoriaMetrics",
+      "number": 12102,
+      "title": "app/vmselect/promql: fix label_graphite_group for groups passed in non-ascending order",
+      "url": "https://github.com/VictoriaMetrics/VictoriaMetrics/pull/12102",
+      "createdAt": "2026-12-03T08:56:59Z",
+      "additions": 43,
+      "deletions": 2,
+      "commits": 1
+    },
+    {
+      "id": "VictoriaMetrics/VictoriaMetrics#12100",
+      "repo": "VictoriaMetrics/VictoriaMetrics",
+      "number": 12100,
+      "title": "app/vmselect/promql: do not leak a removed label value into label_map, label_uppercase and label_lowercase",
+      "url": "https://github.com/VictoriaMetrics/VictoriaMetrics/pull/12100",
+      "createdAt": "2026-12-03T08:55:53Z",
+      "additions": 82,
+      "deletions": 0,
+      "commits": 1
+    },
+    {
+      "id": "temporalio/sdk-python#2201",
+      "repo": "temporalio/sdk-python",
+      "number": 2201,
+      "title": "Encode search attributes before adding the upsert command",
+      "url": "https://github.com/temporalio/sdk-python/pull/2201",
+      "createdAt": "2026-12-03T08:41:10Z",
+      "additions": 93,
+      "deletions": 12,
+      "commits": 1
+    },
+    {
+      "id": "temporalio/ai-integrations#756",
+      "repo": "temporalio/ai-integrations",
+      "number": 756,
+      "title": "[python/strands_agents] fail the model activity without retries on a permanent provider error",
+      "url": "https://github.com/temporalio/ai-integrations/pull/756",
+      "createdAt": "2026-12-03T08:40:51Z",
+      "additions": 337,
+      "deletions": 12,
+      "commits": 1
+    },
+    {
+      "id": "celery/celery#10942",
+      "repo": "celery/celery",
+      "number": 10942,
+      "title": "Fix disable_events on a worker started with -E",
+      "url": "https://github.com/celery/celery/pull/10942",
+      "createdAt": "2026-10-23T18:04:12Z",
+      "additions": 377,
+      "deletions": 2,
+      "commits": 5
+    },
+    {
+      "id": "promptfoo/promptfoo#11776",
+      "repo": "promptfoo/promptfoo",
+      "number": 11776,
+      "title": "fix(util): keep unquoted YAML dates when loading config and test files",
+      "url": "https://github.com/promptfoo/promptfoo/pull/11776",
+      "createdAt": "2026-10-15T12:38:52Z",
+      "additions": 281,
+      "deletions": 18,
+      "commits": 5
+    },
+    {
+      "id": "promptfoo/promptfoo#11774",
+      "repo": "promptfoo/promptfoo",
+      "number": 11774,
+      "title": "fix(providers): parse quoted exec arguments like a shell",
+      "url": "https://github.com/promptfoo/promptfoo/pull/11774",
+      "createdAt": "2026-10-15T12:37:07Z",
+      "additions": 339,
+      "deletions": 47,
+      "commits": 15
+    },
+    {
+      "id": "docling-project/docling#4848",
+      "repo": "docling-project/docling",
+      "number": 4848,
+      "title": "fix(md): keep Markdown content intact around HTML blocks",
+      "url": "https://github.com/docling-project/docling/pull/4848",
+      "createdAt": "2026-10-15T09:07:18Z",
+      "additions": 262,
+      "deletions": 269,
+      "commits": 3
+    },
+    {
+      "id": "mlflow/mlflow#26517",
+      "repo": "mlflow/mlflow",
+      "number": 26517,
+      "title": "Add presigned upload URL support for GCS and Azure Blob artifact repos",
+      "url": "https://github.com/mlflow/mlflow/pull/26517",
+      "createdAt": "2026-10-07T10:09:04Z",
+      "additions": 612,
+      "deletions": 7,
+      "commits": 4
+    },
+    {
+      "id": "mlflow/mlflow#26516",
+      "repo": "mlflow/mlflow",
+      "number": 26516,
+      "title": "Add presigned download URL support for GCS and Azure Blob artifact repos",
+      "url": "https://github.com/mlflow/mlflow/pull/26516",
+      "createdAt": "2026-10-07T10:07:23Z",
+      "additions": 1034,
+      "deletions": 12,
+      "commits": 5
+    },
+    {
+      "id": "qdrant/qdrant#10969",
+      "repo": "qdrant/qdrant",
+      "number": 10969,
+      "title": "feat: add a public gRPC Quotas service (parity with GET/PUT /quotas)",
+      "url": "https://github.com/qdrant/qdrant/pull/10969",
+      "createdAt": "2026-10-06T08:52:51Z",
+      "additions": 958,
+      "deletions": 104,
+      "commits": 5
+    },
+    {
+      "id": "weaviate/weaviate#13339",
+      "repo": "weaviate/weaviate",
+      "number": 13339,
+      "title": "feat(backup): expose startedAt/completedAt/size on restore-status response",
+      "url": "https://github.com/weaviate/weaviate/pull/13339",
+      "createdAt": "2026-09-29T14:19:28Z",
+      "additions": 96,
+      "deletions": 5,
+      "commits": 1
+    },
+    {
+      "id": "weaviate/weaviate#13337",
+      "repo": "weaviate/weaviate",
+      "number": 13337,
+      "title": "feat(schema): add names filter to REST tenant-list endpoint",
+      "url": "https://github.com/weaviate/weaviate/pull/13337",
+      "createdAt": "2026-09-29T14:14:29Z",
+      "additions": 186,
+      "deletions": 1,
+      "commits": 2
+    },
+    {
+      "id": "weaviate/weaviate#13336",
+      "repo": "weaviate/weaviate",
+      "number": 13336,
+      "title": "fix: createBackup returns 422 for duplicate base backup ID, not 500",
+      "url": "https://github.com/weaviate/weaviate/pull/13336",
+      "createdAt": "2026-09-29T14:12:48Z",
+      "additions": 25,
+      "deletions": 1,
+      "commits": 1
+    },
+    {
+      "id": "docling-project/docling#4443",
+      "repo": "docling-project/docling",
+      "number": 4443,
+      "title": "fix(pptx): preserve run-level hyperlinks and character formatting",
+      "url": "https://github.com/docling-project/docling/pull/4443",
+      "createdAt": "2026-09-29T13:55:14Z",
+      "additions": 2702,
+      "deletions": 188,
+      "commits": 7
+    },
+    {
+      "id": "truera/trulens#2797",
+      "repo": "truera/trulens",
+      "number": 2797,
+      "title": "feat(cursor): recover token usage from the transcript on stop",
+      "url": "https://github.com/truera/trulens/pull/2797",
+      "createdAt": "2026-09-18T10:42:46Z",
+      "additions": 284,
+      "deletions": 0,
+      "commits": 2
+    },
+    {
+      "id": "weaviate/weaviate#12984",
+      "repo": "weaviate/weaviate",
+      "number": 12984,
+      "title": "reranker-jinaai/reranker-voyageai: add baseURL config override",
+      "url": "https://github.com/weaviate/weaviate/pull/12984",
+      "createdAt": "2026-09-07T18:37:55Z",
+      "additions": 653,
+      "deletions": 507,
+      "commits": 8
+    },
+    {
+      "id": "etcd-io/etcd#22384",
+      "repo": "etcd-io/etcd",
+      "number": 22384,
+      "title": "client/v3: add ResumeMutex to concurrency package",
+      "url": "https://github.com/etcd-io/etcd/pull/22384",
+      "createdAt": "2026-09-04T19:57:40Z",
+      "additions": 46,
+      "deletions": 0,
+      "commits": 1
+    },
+    {
+      "id": "etcd-io/etcd#22383",
+      "repo": "etcd-io/etcd",
+      "number": 22383,
+      "title": "etcdctl: add --from-key to watch command",
+      "url": "https://github.com/etcd-io/etcd/pull/22383",
+      "createdAt": "2026-09-04T19:55:46Z",
+      "additions": 26,
+      "deletions": 5,
+      "commits": 1
+    },
+    {
+      "id": "apache/airflow#72378",
+      "repo": "apache/airflow",
+      "number": 72378,
+      "title": "Add on_dag_scheduling_state_change listener hook",
+      "url": "https://github.com/apache/airflow/pull/72378",
+      "createdAt": "2026-09-01T16:34:11Z",
+      "additions": 588,
+      "deletions": 33,
+      "commits": 8
     }
   ]
 }

@@ -7,7 +7,7 @@ import './styles.css';
 
 import Lenis from 'lenis';
 import data from 'virtual:site-data';
-import { createScene } from './scene.js';
+import { initPalette } from './palette.js';
 
 const root = document.documentElement;
 const $ = (s, el = document) => el.querySelector(s);
@@ -22,28 +22,27 @@ const esc = (s = '') => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/
 const rich = (s = '') => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-const { prs, repos } = data;
+const { prs, repos, open } = data;
 const N = prs.length;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+const hasGL = (() => {
+  try {
+    return Boolean(document.createElement('canvas').getContext('webgl2'));
+  } catch {
+    return false;
+  }
+})();
 
-// ── 3D scene (the page works without it) ────────────────────────────────
-let scene = null;
-try {
-  if (!N) throw new Error('no data');
-  scene = createScene({
-    canvas: $('#gl'),
-    prs,
-    repos,
-    labelsEl: $('#labels'),
-    onSelect: (i) => goTo(i + 1),
-  });
-} catch (err) {
-  console.warn('3D scene unavailable:', err);
-  root.classList.add('no-gl', 'static');
-}
-if (import.meta.env.DEV) Object.assign(window, { __scene: scene, __goTo: (j) => window.scrollTo(0, document.querySelector('#line').offsetTop + j * (window.__seg?.() ?? 300)) });
-const flying = Boolean(scene) && !reduceMotion;
+// The flight needs WebGL and motion. Without either, the page shows the
+// complete list instead, and everything else works the same.
+let flying = hasGL && !reduceMotion && N > 0;
 if (!flying) root.classList.add('static');
+if (!hasGL) root.classList.add('no-gl');
+let scene = null;
+const fontsReady = document.fonts?.ready
+  ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1800))])
+  : Promise.resolve();
 
 // ── Smooth scroll ───────────────────────────────────────────────────────
 const lenis = reduceMotion ? null : new Lenis({ lerp: 0.11, wheelMultiplier: 1, anchors: { offset: 0 } });
@@ -62,7 +61,6 @@ const scrollTo = (y, opts = {}) => {
 // ── Layout metrics ──────────────────────────────────────────────────────
 const el = {
   flight: $('#line'),
-  content: $('.content'),
   top: $('#topbar'),
   intro: $('#hud-intro'),
   card: $('#hud-card'),
@@ -70,26 +68,28 @@ const el = {
   rail: $('#rail'),
   date: $('#hud-date'),
   hint: $('#hint'),
+  play: $('#hud-play'),
 };
 const ticks = $$('.tick', el.rail);
 const m = { vh: 1, seg: 300, flightTop: 0, flightEnd: 0, docEnd: 1 };
+const scroll = { heroT: 0, f: 0, back: 0 };
 
 function measure() {
   m.vh = window.innerHeight;
   if (flying) {
     m.seg = clamp(m.vh * 0.3, 210, 320);
     el.flight.style.height = `${Math.round((N + 1) * m.seg + m.vh)}px`;
+  } else {
+    el.flight.style.height = '';
   }
   m.flightTop = el.flight.offsetTop;
   m.flightEnd = m.flightTop + (N + 1) * m.seg;
   m.docEnd = Math.max(document.documentElement.scrollHeight - m.vh, m.flightEnd + 1);
 }
 
-if (import.meta.env.DEV) window.__seg = () => m.seg;
-
 /** Scroll to stop j of the flight: 0 = intro, 1..N = pull requests, N+1 = outro. */
-function goTo(j) {
-  scrollTo(m.flightTop + clamp(j, 0, N + 1) * m.seg);
+function goTo(j, opts) {
+  scrollTo(m.flightTop + clamp(j, 0, N + 1) * m.seg, opts);
 }
 
 // ── HUD ─────────────────────────────────────────────────────────────────
@@ -107,12 +107,30 @@ const c = {
   files: $('#c-files'),
   days: $('#c-days'),
   link: $('#c-link'),
+  caseLink: $('#c-case'),
 };
 const KIND = { fix: 'Fix', feature: 'Feature', docs: 'Docs' };
 const fmtDate = (iso) => {
   const d = new Date(iso);
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 };
+
+// Keep the address in step with the pull request in view, so a reload or a
+// shared link comes back to the same place.
+let hashTimer = 0;
+function syncHash(j) {
+  clearTimeout(hashTimer);
+  hashTimer = setTimeout(() => {
+    const want = j >= 1 && j <= N ? `#pr-${j}` : '';
+    const has = /^#pr-\d+$/.test(location.hash) ? location.hash : '';
+    if (want === has) return;
+    try {
+      history.replaceState(null, '', want || location.pathname + location.search);
+    } catch {
+      /* some browsers rate-limit replaceState */
+    }
+  }, 450);
+}
 
 let stop = -1;
 function setStop(j) {
@@ -130,7 +148,8 @@ function setStop(j) {
     t.classList.toggle('on', i === j - 1);
     t.classList.toggle('done', i < j - 1);
   });
-  if (scene) scene.state.active = isPr ? j - 1 : -1;
+  scene?.setActive(isPr ? j - 1 : -1);
+  syncHash(j);
   if (!isPr) {
     el.date.textContent = '';
     return;
@@ -154,6 +173,7 @@ function setStop(j) {
   c.days.textContent = p.days === 0 ? 'same-day merge' : `${p.days} day${p.days === 1 ? '' : 's'} in review`;
   c.link.href = p.url;
   c.link.setAttribute('aria-label', `Pull request ${p.repo} #${p.number} on GitHub`);
+  c.caseLink.href = `./case/${p.slug}/`;
   const d = new Date(p.mergedAt);
   el.date.textContent = `${d.getUTCFullYear()} · ${MONTHS[d.getUTCMonth()]} ${pad(d.getUTCDate())}`;
 
@@ -176,28 +196,15 @@ function onScroll(y) {
     root.style.setProperty('--scrim', smooth(m.vh * 0.2, m.vh * 0.9, y) * 0.86);
     return;
   }
-
-  const heroT = clamp(y / Math.max(m.flightTop, 1));
-  const f = clamp((y - m.flightTop) / m.seg, 0, N + 1);
-  const L = scene.layout;
-  const s = scene.state;
-
-  // focus point on the trunk: piecewise between intro, each merge, outro
-  const anchor = (j) => (j <= 0 ? L.start : j > N ? L.end : L.um[j - 1]);
-  const j0 = Math.floor(f);
-  s.uTarget = anchor(j0) + (anchor(j0 + 1) - anchor(j0)) * (f - j0);
-
-  s.a = smooth(0, 1, heroT * 0.28 + clamp(f / 0.85) * 0.72);
-  s.b = smooth(N + 0.25, N + 1, f);
-  s.back = clamp((y - m.flightEnd) / (m.docEnd - m.flightEnd));
-  s.lit = y <= m.flightTop ? 1 : Math.max(1 - smooth(0, 0.6, f), smooth(N + 0.15, N + 0.85, f));
-  s.labels = smooth(0.45, 0.95, f) * (1 - smooth(N + 0.15, N + 0.6, f));
-
-  setStop(Math.round(f));
+  scroll.heroT = clamp(y / Math.max(m.flightTop, 1));
+  scroll.f = clamp((y - m.flightTop) / m.seg, 0, N + 1);
+  scroll.back = clamp((y - m.flightEnd) / (m.docEnd - m.flightEnd));
+  scene?.setScroll(scroll.heroT, scroll.f, scroll.back);
+  setStop(Math.round(scroll.f));
   root.style.setProperty('--scrim', (smooth(m.flightEnd + m.vh * 0.05, m.flightEnd + m.vh * 0.8, y) * 0.86).toFixed(3));
 }
 
-if (lenis) lenis.on('scroll', ({ scroll }) => onScroll(scroll));
+if (lenis) lenis.on('scroll', ({ scroll: y }) => onScroll(y));
 else window.addEventListener('scroll', () => onScroll(window.scrollY), { passive: true });
 
 window.addEventListener('resize', () => {
@@ -206,22 +213,92 @@ window.addEventListener('resize', () => {
   if (scene && !flying) scene.still();
 });
 
+// ── Autoplay ────────────────────────────────────────────────────────────
+let playing = false;
+let playY = 0;
+let playLast = 0;
+function setPlaying(on) {
+  if (on === playing || (on && !flying)) return;
+  playing = on;
+  el.play.classList.toggle('on', on);
+  el.play.setAttribute('aria-pressed', String(on));
+  $('span', el.play).textContent = on ? 'Pause' : 'Play';
+  if (!on) return;
+  // start from the first pull request if the flight has not begun or is over
+  if (window.scrollY < m.flightTop + m.seg * 0.5 || window.scrollY >= m.flightEnd - 2) {
+    playY = m.flightTop + m.seg * 0.5;
+    lenis ? lenis.scrollTo(playY, { immediate: true }) : window.scrollTo(0, playY);
+  } else {
+    playY = window.scrollY;
+  }
+  playLast = performance.now();
+  requestAnimationFrame(playTick);
+}
+function playTick(now) {
+  if (!playing) return;
+  const dt = Math.min(now - playLast, 100);
+  playLast = now;
+  playY += (m.seg / 2800) * dt; // one pull request every 2.8 s
+  if (playY >= m.flightEnd) {
+    playY = m.flightEnd;
+    setPlaying(false);
+  }
+  lenis ? lenis.scrollTo(playY, { immediate: true }) : window.scrollTo(0, playY);
+  if (playing) requestAnimationFrame(playTick);
+}
+el.play?.addEventListener('click', () => setPlaying(!playing));
+for (const type of ['wheel', 'touchstart']) window.addEventListener(type, () => setPlaying(false), { passive: true });
+
 // ── Controls ────────────────────────────────────────────────────────────
-ticks.forEach((t, i) => t.addEventListener('click', () => goTo(i + 1)));
+ticks.forEach((t, i) =>
+  t.addEventListener('click', () => {
+    setPlaying(false);
+    goTo(i + 1);
+  }),
+);
 
 window.addEventListener('keydown', (e) => {
-  if (!flying || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!flying || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
+  if (/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(document.activeElement?.tagName ?? '') && e.code === 'Space') return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '')) return;
   const y = window.scrollY;
   if (y < m.flightTop - m.vh * 0.5 || y > m.flightEnd + m.vh * 0.2) return;
   const cur = Math.round(clamp((y - m.flightTop) / m.seg, 0, N + 1));
-  if (e.key === 'ArrowRight' || e.key === 'j') goTo(cur + 1);
-  else if (e.key === 'ArrowLeft' || e.key === 'k') goTo(cur - 1);
-  else return;
+  if (e.key === 'ArrowRight' || e.key === 'j') {
+    setPlaying(false);
+    goTo(cur + 1);
+  } else if (e.key === 'ArrowLeft' || e.key === 'k') {
+    setPlaying(false);
+    goTo(cur - 1);
+  } else if (e.code === 'Space') {
+    setPlaying(!playing);
+  } else {
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) setPlaying(false);
+    return;
+  }
   e.preventDefault();
 });
 
-// in-page links without Lenis (reduced motion) fall back to the browser default
+// Pointing at a merge in the 3D graph lights its branch; clicking flies there.
+const INTERACTIVE = 'a, button, input, dialog, .hud-card, .case, .repo-row, .top, .rail';
+let pointerFree = false;
+if (finePointer) {
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      pointerFree = flying && e.pointerType !== 'touch' && !e.target.closest?.(INTERACTIVE) && window.scrollY < m.flightEnd + m.vh * 0.3;
+      scene?.setPointer(e.clientX, e.clientY, pointerFree);
+    },
+    { passive: true },
+  );
+  document.addEventListener('pointerleave', () => scene?.setPointer(-1, -1, false));
+  window.addEventListener('click', (e) => {
+    const hover = scene?.state.hover ?? -1;
+    if (hover < 0 || e.target.closest?.(INTERACTIVE) || window.getSelection()?.toString()) return;
+    setPlaying(false);
+    goTo(hover + 1);
+  });
+}
 
 // Projects ledger: hovering a row lights that project's branches in the scene
 $$('.repo-row').forEach((row) => {
@@ -240,8 +317,8 @@ $$('.repo-row').forEach((row) => {
   row.addEventListener('focusout', off);
 });
 
-// Case cards: pointer-tracked glow and a slight tilt
-if (window.matchMedia('(hover: hover)').matches) {
+if (finePointer) {
+  // Case cards: pointer-tracked glow and a slight tilt
   $$('.case').forEach((card) => {
     card.addEventListener('pointermove', (e) => {
       const r = card.getBoundingClientRect();
@@ -255,6 +332,48 @@ if (window.matchMedia('(hover: hover)').matches) {
       }
     });
   });
+  // Buttons lean towards the pointer
+  if (!reduceMotion) {
+    $$('.btn, .nav-cta, .hud-play').forEach((btn) => {
+      btn.addEventListener('pointermove', (e) => {
+        const r = btn.getBoundingClientRect();
+        btn.style.setProperty('--tx', `${(((e.clientX - r.left) / r.width - 0.5) * 8).toFixed(1)}px`);
+        btn.style.setProperty('--ty', `${(((e.clientY - r.top) / r.height - 0.5) * 6).toFixed(1)}px`);
+      });
+      btn.addEventListener('pointerleave', () => {
+        btn.style.setProperty('--tx', '0px');
+        btn.style.setProperty('--ty', '0px');
+      });
+    });
+  }
+}
+
+// Headings rise in word by word
+for (const h of $$('.split-words')) {
+  h.setAttribute('aria-label', h.textContent.replace(/\s+/g, ' ').trim());
+  let i = 0;
+  const walk = (node) => {
+    for (const child of [...node.childNodes]) {
+      if (child.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        for (const part of child.textContent.split(/(\s+)/)) {
+          if (!part) continue;
+          if (/^\s+$/.test(part)) frag.append(' ');
+          else {
+            const w = document.createElement('span');
+            w.className = 'w';
+            w.setAttribute('aria-hidden', 'true');
+            w.innerHTML = `<span style="--i:${i++}">${esc(part)}</span>`;
+            frag.append(w);
+          }
+        }
+        child.replaceWith(frag);
+      } else if (child.nodeType === 1) {
+        walk(child);
+      }
+    }
+  };
+  walk(h);
 }
 
 // Reveal on scroll, with a small stagger between siblings
@@ -271,6 +390,54 @@ const io = new IntersectionObserver(
   { rootMargin: '0px 0px -8% 0px', threshold: 0.06 },
 );
 $$('.reveal').forEach((n) => io.observe(n));
+
+// Command palette
+initPalette({
+  data,
+  home: './',
+  onHome: true,
+  actions: {
+    section: (id) => {
+      setPlaying(false);
+      const target = document.getElementById(id);
+      if (target) scrollTo(target, { duration: 1.4 });
+    },
+    play: () => setPlaying(true),
+  },
+});
+
+// ── 3D scene: loaded after the page is readable ─────────────────────────
+async function loadScene() {
+  if (!hasGL || !N) return;
+  try {
+    await fontsReady;
+    const { createScene } = await import('./scene.js');
+    scene = createScene({
+      canvas: $('#gl'),
+      prs,
+      repos,
+      open,
+      labelsEl: $('#labels'),
+      onSelect: (i) => {
+        setPlaying(false);
+        goTo(i + 1);
+      },
+      onHover: (i) => root.classList.toggle('node-hover', i >= 0),
+    });
+    if (import.meta.env.DEV) Object.assign(window, { __scene: scene, __goTo: (j) => window.scrollTo(0, m.flightTop + j * m.seg) });
+    scene.setScroll(scroll.heroT, scroll.f, scroll.back);
+    scene.setActive(stop >= 1 && stop <= N ? stop - 1 : -1);
+    if (flying) scene.start();
+    else scene.still();
+    requestAnimationFrame(() => root.classList.add('gl-on'));
+  } catch (err) {
+    console.warn('3D scene unavailable:', err);
+    root.classList.add('no-gl', 'static');
+    flying = false;
+    measure();
+    onScroll(window.scrollY);
+  }
+}
 
 // ── Boot ────────────────────────────────────────────────────────────────
 function countUp(node, ms, delay = 0) {
@@ -292,37 +459,44 @@ function countUp(node, ms, delay = 0) {
   requestAnimationFrame(step);
 }
 
-function boot() {
+async function boot() {
   measure();
+  // a link to one pull request (#pr-12) opens the flight at that stop
+  const deep = location.hash.match(/^#pr-(\d+)$/);
+  if (deep && flying) {
+    const y = m.flightTop + clamp(Number(deep[1]), 1, N) * m.seg;
+    lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo(0, y);
+  }
   onScroll(window.scrollY);
-  if (scene) flying ? scene.start() : scene.still();
 
-  const n = $('#loader-n');
-  const bar = $('#loader-bar');
+  const sceneReady = loadScene();
   const done = () => {
     root.classList.add('ready');
     $$('.stat dd').forEach((dd, i) => countUp(dd, 1500, 800 + i * 90));
     setTimeout(() => el.top.classList.add('settled'), 1400);
   };
+  const n = $('#loader-n');
+  const bar = $('#loader-bar');
   if (reduceMotion || !n) return done();
-  const t0 = performance.now();
-  const ms = 1150;
-  const step = (now) => {
-    const t = clamp((now - t0) / ms);
-    const e = 1 - Math.pow(1 - t, 3);
-    n.textContent = pad(Math.round(e * N));
-    bar.style.transform = `scaleX(${e})`;
-    if (t < 1) requestAnimationFrame(step);
-    else setTimeout(done, 140);
-  };
-  requestAnimationFrame(step);
+
+  // the counter runs while the scene loads, and never waits long for it
+  const counted = new Promise((resolve) => {
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = clamp((now - t0) / 1150);
+      const e = 1 - Math.pow(1 - t, 3);
+      n.textContent = pad(Math.round(e * N));
+      bar.style.transform = `scaleX(${e})`;
+      if (t < 1) requestAnimationFrame(step);
+      else resolve();
+    };
+    requestAnimationFrame(step);
+  });
+  await Promise.all([counted, Promise.race([sceneReady, new Promise((r) => setTimeout(r, 3200))])]);
+  setTimeout(done, 120);
 }
 
-if (document.fonts?.ready) {
-  Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1800))]).then(boot);
-} else {
-  boot();
-}
+fontsReady.then(boot);
 // fonts and images can shift layout after boot
 window.addEventListener('load', () => {
   measure();

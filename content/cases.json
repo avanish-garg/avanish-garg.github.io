@@ -82,7 +82,11 @@
     ],
     "issue": 145,
     "featured": true,
-    "story": "A model call that overflowed the context window failed the whole workflow, although a plain Strands `Agent` shrinks the conversation and retries. The exception crossed the activity boundary as a typed `ApplicationError` inside an `ActivityError`, where Strands' event loop could not catch it. `TemporalModel.stream` now re-raises `ContextWindowOverflowException`, guarded by a `workflow.patched` marker. Tests compare against a plain `Agent` and replay recorded legacy histories."
+    "story": "A model call that overflowed the context window failed the whole workflow, although a plain Strands `Agent` shrinks the conversation and retries. The exception crossed the activity boundary as a typed `ApplicationError` inside an `ActivityError`, where Strands' event loop could not catch it. `TemporalModel.stream` now re-raises `ContextWindowOverflowException`, guarded by a `workflow.patched` marker. Tests compare against a plain `Agent` and replay recorded legacy histories.",
+    "excerpt": {
+      "file": "strands_agents/_temporal_model.py",
+      "match": "except ActivityError as error"
+    }
   },
   "temporalio/ai-integrations#148": {
     "kind": "fix",
@@ -135,6 +139,23 @@
     "featured": false,
     "story": null
   },
+  "temporalio/ai-integrations#754": {
+    "kind": "fix",
+    "area": "Strands agent loop",
+    "headline": "A failed model call after a tool call left the workflow stuck Running",
+    "symptom": "A model call that failed or was cancelled after a tool call surfaced as Strands' `EventLoopException`, which failed the workflow task on every attempt. The run stayed Running and a cancel request was swallowed.",
+    "fix": "`TemporalAgent._run_loop` raises the wrapped `ActivityError` as itself, with its cause kept, so the run fails or is cancelled. Gated by the patch `temporalio.strands_agents.activity-errors-end-turn`.",
+    "silent": false,
+    "tags": [
+      "python",
+      "temporal",
+      "strands",
+      "replay"
+    ],
+    "issue": 753,
+    "featured": false,
+    "story": null
+  },
   "temporalio/sdk-python#2005": {
     "kind": "fix",
     "area": "Workflow update validators",
@@ -184,7 +205,11 @@
     ],
     "issue": 2040,
     "featured": false,
-    "story": null
+    "story": null,
+    "excerpt": {
+      "file": "lambda_worker/otel.py",
+      "match": "def _ensure_tracer_provider"
+    }
   },
   "roboflow/supervision#2703": {
     "kind": "fix",
@@ -217,7 +242,11 @@
     ],
     "issue": 2704,
     "featured": true,
-    "story": "`CompactMask.resize` returned masks that differed from dense `cv2.resize(..., INTER_NEAREST)`, and the existing parity test compared boolean arrays with a tolerance of 1, so it could not fail. It rounded each crop's offset and resized crops independently. `_nearest_source_index` now computes, once per axis, the source index each output pixel samples, and crops are indexed with it. New exact-equality tests failed on `develop` (41 of 54) and a 6000-case fuzz shows 0 mismatches."
+    "story": "`CompactMask.resize` returned masks that differed from dense `cv2.resize(..., INTER_NEAREST)`, and the existing parity test compared boolean arrays with a tolerance of 1, so it could not fail. It rounded each crop's offset and resized crops independently. `_nearest_source_index` now computes, once per axis, the source index each output pixel samples, and crops are indexed with it. New exact-equality tests failed on `develop` (41 of 54) and a 6000-case fuzz shows 0 mismatches.",
+    "excerpt": {
+      "file": "detection/compact_mask.py",
+      "match": "def _nearest_source_index"
+    }
   },
   "roboflow/supervision#2707": {
     "kind": "fix",
@@ -366,7 +395,60 @@
     ],
     "issue": 4681,
     "featured": true,
-    "story": "Filters written with Python's `and`, `or`, `not` or chained comparisons returned wrong rows: `(col(\"id\") > 7) and (col(\"g\") == 0)` returned all even ids. Those operators call `bool()` on an `Expr`, which had no `__bool__` and was always `True`, so one predicate vanished. `Expr.__bool__` now raises `TypeError`, and the hybrid builder's `if self._where:` check was replaced so `.where(Expr)` keeps working. 21 new tests cover truthiness and the `where` builders."
+    "story": "Filters written with Python's `and`, `or`, `not` or chained comparisons returned wrong rows: `(col(\"id\") > 7) and (col(\"g\") == 0)` returned all even ids. Those operators call `bool()` on an `Expr`, which had no `__bool__` and was always `True`, so one predicate vanished. `Expr.__bool__` now raises `TypeError`, and the hybrid builder's `if self._where:` check was replaced so `.where(Expr)` keeps working. 21 new tests cover truthiness and the `where` builders.",
+    "excerpt": {
+      "file": "lancedb/expr.py",
+      "match": "def __bool__"
+    }
+  },
+  "lancedb/lancedb#5392": {
+    "kind": "fix",
+    "area": "Hybrid search",
+    "headline": "`fast_search` was ignored by sync hybrid search",
+    "symptom": "`table.search(query_type=\"hybrid\", fast_search=True)` dropped the flag, so both legs still flat-searched unindexed rows, and the sync hybrid builder had no `fast_search()` method.",
+    "fix": "`LanceHybridQueryBuilder` accepts `fast_search` from `LanceQueryBuilder.create` and gains a `fast_search()` method. `_create_query_builders` applies it to the vector and FTS legs.",
+    "silent": true,
+    "tags": [
+      "python",
+      "vector-db",
+      "hybrid-search"
+    ],
+    "issue": 5391,
+    "featured": false,
+    "story": null
+  },
+  "lancedb/lancedb#5394": {
+    "kind": "fix",
+    "area": "Reranker input",
+    "headline": "Rerankers got a query object or empty string, not the query text",
+    "symptom": "With a structured full-text query, the sync FTS and hybrid paths passed the `FullTextQuery` object to rerankers typed `query: str`, and the async paths passed `''` for any `BooleanQuery`, including `a & b`.",
+    "fix": "A new `_fts_query_text()` helper gives the text for every query type: leaf text, a boost query's positive text, and a boolean query's MUST then SHOULD clause texts. Sync and async paths pass the same string.",
+    "silent": true,
+    "tags": [
+      "python",
+      "vector-db",
+      "full-text-search",
+      "reranking"
+    ],
+    "issue": 5393,
+    "featured": false,
+    "story": null
+  },
+  "lancedb/lancedb#5396": {
+    "kind": "fix",
+    "area": "Index creation",
+    "headline": "`create_index` silently dropped legacy parameters",
+    "symptom": "`create_index(\"emb\", index_type=\"IVF_HNSW_SQ\", m=8, ...)` took the new-API path with no config, built the default IVF_PQ index and dropped the other arguments without a warning.",
+    "fix": "Any legacy parameter set to a non-default value selects the legacy path, in `LanceTable` and `RemoteTable`. `config=` together with a legacy parameter raises a `ValueError` that names the parameters.",
+    "silent": true,
+    "tags": [
+      "python",
+      "vector-db",
+      "indexing"
+    ],
+    "issue": 5395,
+    "featured": false,
+    "story": null
   },
   "ComposioHQ/composio#4721": {
     "kind": "feature",
@@ -478,7 +560,11 @@
     ],
     "issue": 4373,
     "featured": true,
-    "story": "Converting an ODT file with a footnote produced a paragraph with the footnote body in the middle of the sentence. `_odf_text_runs` had no case for `text:note`, so it recursed into the note's citation and body like any inline span. It now returns nothing for `text:note`, and `_add_footnotes` recovers each body as a separate `FOOTNOTE` item in the furniture layer. A regression test builds a minimal ODT with `odfdo` and checks both the clean paragraph and the recovered note."
+    "story": "Converting an ODT file with a footnote produced a paragraph with the footnote body in the middle of the sentence. `_odf_text_runs` had no case for `text:note`, so it recursed into the note's citation and body like any inline span. It now returns nothing for `text:note`, and `_add_footnotes` recovers each body as a separate `FOOTNOTE` item in the furniture layer. A regression test builds a minimal ODT with `odfdo` and checks both the clean paragraph and the recovered note.",
+    "excerpt": {
+      "file": "backend/opendocument_backend.py",
+      "match": "if tag == \"text:note\""
+    }
   },
   "truera/trulens#2795": {
     "kind": "fix",
@@ -611,7 +697,11 @@
     ],
     "issue": 10943,
     "featured": true,
-    "story": "Five gRPC operations never appeared in `grpc_responses_total` or the latency metrics, although their REST siblings did. `GRPC_ENDPOINT_WHITELIST` had drifted from `REST_ENDPOINT_WHITELIST`, and operations missing from it were left out. The fix adds the five `/qdrant.Points/...` entries in sorted order, since the array is binary-searched. Checked on a debug build: after calling the RPCs with grpcurl, `/metrics` listed only `Search` on `dev` and all five on the branch."
+    "story": "Five gRPC operations never appeared in `grpc_responses_total` or the latency metrics, although their REST siblings did. `GRPC_ENDPOINT_WHITELIST` had drifted from `REST_ENDPOINT_WHITELIST`, and operations missing from it were left out. The fix adds the five `/qdrant.Points/...` entries in sorted order, since the array is binary-searched. Checked on a debug build: after calling the RPCs with grpcurl, `/metrics` listed only `Search` on `dev` and all five on the branch.",
+    "excerpt": {
+      "file": "metrics/requests.rs",
+      "match": "/qdrant.Points/CreateFieldIndex"
+    }
   },
   "apache/airflow#72424": {
     "kind": "docs",
@@ -651,7 +741,7 @@
     "lancedb/lancedb": {
       "what": "Embedded vector database and retrieval library",
       "lang": "Python, Rust",
-      "focus": "Embedding retry policy, tagged versions in `optimize()` and `Expr` truthiness dropping filter predicates",
+      "focus": "Predicates, search flags, reranker input and index parameters lost in the Python API, plus retries and pruning",
       "stars": 11995
     },
     "ComposioHQ/composio": {
