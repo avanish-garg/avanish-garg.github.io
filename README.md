@@ -76,3 +76,15 @@ previews and the sitemap.
 
 Without WebGL, or with reduced motion turned on, the flight is replaced by a plain list of
 every merged PR, and the case pages work the same.
+
+## Copyright
+
+© 2026 Avanish Garg. All rights reserved.
+
+This repository is public so the site can be hosted and read. It is not open source: the code,
+design and written content may not be copied, reused or redistributed without permission.
+
+This notice does not cover material that belongs to others: the third-party libraries and fonts
+(each under its own licence, see `package.json`), the project avatars in `public/orgs/` (they
+belong to the respective projects), and the code excerpts in `src/data/diffs.json` (taken from
+the open-source projects they were merged into, under those projects' licences).
