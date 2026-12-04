@@ -74,17 +74,39 @@ const ticks = $$('.tick', el.rail);
 const m = { vh: 1, seg: 300, flightTop: 0, flightEnd: 0, docEnd: 1 };
 const scroll = { heroT: 0, f: 0, back: 0 };
 
+// The scroll distance per pull request is fixed for a given width. Phones
+// change the viewport height all the time (the address bar hides and comes
+// back), and that must not move the flight to another pull request.
+let segWidth = -1;
 function measure() {
   m.vh = window.innerHeight;
   if (flying) {
-    m.seg = clamp(m.vh * 0.3, 210, 320);
+    if (window.innerWidth !== segWidth) {
+      segWidth = window.innerWidth;
+      m.seg = clamp(m.vh * 0.3, 210, 320);
+    }
     el.flight.style.height = `${Math.round((N + 1) * m.seg + m.vh)}px`;
   } else {
     el.flight.style.height = '';
   }
+  // Lenis caches the page height; without this it would clamp a jump made
+  // right after the flight is laid out to the old, shorter page.
+  lenis?.resize();
   m.flightTop = el.flight.offsetTop;
   m.flightEnd = m.flightTop + (N + 1) * m.seg;
   m.docEnd = Math.max(document.documentElement.scrollHeight - m.vh, m.flightEnd + 1);
+}
+
+/** Re-measure, keeping the flight on the pull request it is showing. */
+function remeasure() {
+  const f = scroll.f;
+  const inFlight = flying && f > 0 && f < N + 1;
+  measure();
+  if (inFlight) {
+    const y = m.flightTop + f * m.seg;
+    if (Math.abs(y - window.scrollY) > 2) lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo(0, y);
+  }
+  onScroll(window.scrollY);
 }
 
 /** Scroll to stop j of the flight: 0 = intro, 1..N = pull requests, N+1 = outro. */
@@ -208,8 +230,7 @@ if (lenis) lenis.on('scroll', ({ scroll: y }) => onScroll(y));
 else window.addEventListener('scroll', () => onScroll(window.scrollY), { passive: true });
 
 window.addEventListener('resize', () => {
-  measure();
-  onScroll(window.scrollY);
+  remeasure();
   if (scene && !flying) scene.still();
 });
 
@@ -498,7 +519,11 @@ async function boot() {
 
 fontsReady.then(boot);
 // fonts and images can shift layout after boot
-window.addEventListener('load', () => {
-  measure();
-  onScroll(window.scrollY);
+window.addEventListener('load', remeasure);
+// a #pr-N link followed while already on the page
+window.addEventListener('hashchange', () => {
+  const deep = location.hash.match(/^#pr-(\d+)$/);
+  if (!deep || !flying) return;
+  setPlaying(false);
+  goTo(clamp(Number(deep[1]), 1, N));
 });
